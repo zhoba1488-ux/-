@@ -55,12 +55,12 @@ public class MainActivity extends BridgeActivity {
                 if (header.toString().endsWith("\r\n\r\n")) break;
             }
             String[] lines = header.toString().split("\r\n");
-            if (lines.length == 0 || !lines[0].startsWith("CONNECT ")) { client.close(); return; }
+            if (lines.length == 0 || !lines.startsWith("CONNECT ")) { client.close(); return; }
 
-            String target = lines[0].split(" ")[1];
+            String target = lines.split(" ");
             String[] hp = target.split(":");
-            String host = hp[0];
-            int port = hp.length > 1 ? Integer.parseInt(hp[1]) : 443;
+            String host = hp;
+            int port = hp.length > 1 ? Integer.parseInt(hp) : 443;
 
             Socket remote = new Socket();
             remote.setTcpNoDelay(true);
@@ -69,7 +69,7 @@ public class MainActivity extends BridgeActivity {
             out.write("HTTP/1.1 200 Connection Established\r\n\r\n".getBytes());
             out.flush();
 
-            boolean isTarget = host.endsWith("youtube.com") || host.endsWith("googlevideo.com") || host.endsWith("ytimg.com") || host.endsWith("youtu.be");
+            boolean isTarget = host.endsWith("youtube.com") || host.endsWith("googlevideo.com") || host.endsWith("ytimg.com") || host.endsWith("youtu.be") || host.endsWith("ggpht.com");
 
             Thread t1 = new Thread(() -> pipe(in, getOut(remote), isTarget));
             Thread t2 = new Thread(() -> pipe(getIn(remote), out, false));
@@ -86,20 +86,28 @@ public class MainActivity extends BridgeActivity {
 
     private void pipe(InputStream in, OutputStream out, boolean frag) {
         if (in == null || out == null) return;
-        byte[] buf = new byte[16384];
+        byte[] buf = new byte;
         boolean first = true;
         try {
             int n;
             while ((n = in.read(buf)) != -1) {
-                if (frag && first && n > 2) {
+                if (frag && first && n > 5) {
                     first = false;
-                    int limit = Math.min(n, 80);
-                    for (int i = 0; i < limit; i += 2) {
-                        out.write(buf, i, Math.min(2, limit - i));
+                    // Режем TLS Record Header (первые 5 байт отдельно) + по 1 байту область SNI
+                    out.write(buf, 0, 5);
+                    out.flush();
+                    Thread.sleep(3);
+
+                    int limit = Math.min(n, 160);
+                    for (int i = 5; i < limit; i++) {
+                        out.write(buf, i, 1);
                         out.flush();
                         Thread.sleep(2);
                     }
-                    if (limit < n) { out.write(buf, limit, n - limit); out.flush(); }
+                    if (limit < n) {
+                        out.write(buf, limit, n - limit);
+                        out.flush();
+                    }
                 } else {
                     first = false;
                     out.write(buf, 0, n);
