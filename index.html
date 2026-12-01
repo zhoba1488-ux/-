@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DPI Bypass</title>
+  <style>
+    body { background: #111; color: #fff; font-family: sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; margin: 0; text-align: center; }
+    button { padding: 20px 45px; font-size: 20px; font-weight: bold; border: none; border-radius: 14px; background: #1b8a4b; color: white; cursor: pointer; margin-top: 25px; }
+    button.stop { background: #b82525; }
+    #status { font-size: 22px; font-weight: bold; }
+    #info { color: #999; font-size: 14px; margin-top: 12px; max-width: 300px; line-height: 1.4; }
+  </style>
+</head>
+<body>
+  <div id="status">ПРОКСИ ОСТАНОВЛЕН</div>
+  <div id="info">Адрес: 127.0.0.1:8888<br>Включи и пропиши в настройках Wi-Fi</div>
+  <button id="btn" onclick="toggle()">ЗАПУСТИТЬ</button>
+
+  <script>
+    let active = false;
+    function toggle() {
+      active = !active;
+      const btn = document.getElementById('btn');
+      const st = document.getElementById('status');
+      if (active) {
+        if (window.DPIBridge) window.DPIBridge.startProxy();
+        btn.innerText = 'ОСТАНОВИТЬ';
+        btn.classList.add('stop');
+        st.innerText = 'РАБОТАЕТ (127.0.0.1:8888)';
+      } else {
+        if (window.DPIBridge) window.DPIBridge.stopProxy();
+        btn.innerText = 'ЗАПУСТИТЬ';
+        btn.classList.remove('stop');
+        st.innerText = 'ПРОКСИ ОСТАНОВЛЕН';
+      }
+    }
+  </script>
+</body>
+</html>
